@@ -181,6 +181,7 @@ struct HomeView: View {
                         HStack(spacing: 10) {
                             Button {
                                 memo.isCompleted.toggle()
+                                try? modelContext.save()
                                 if memo.isCompleted {
                                     NotificationManager.shared.cancelReminder(for: memo)
                                     onShowToast("已完成：\(memo.title)")

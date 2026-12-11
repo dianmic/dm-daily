@@ -114,6 +114,14 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 
+    func cancelAllMemoReminders(dailyEnabled: Bool, hour: Int, minute: Int) {
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        if dailyEnabled {
+            updateDailyBookkeepingReminder(enabled: true, hour: hour, minute: minute)
+        }
+    }
+
     func updateDailyBookkeepingReminder(enabled: Bool, hour: Int, minute: Int) {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationActionID.dailyCheckInID])
         guard enabled else { return }

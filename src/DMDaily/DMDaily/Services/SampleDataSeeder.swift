@@ -4,6 +4,10 @@ import SwiftData
 enum SampleDataSeeder {
     private static let seededKey = "dm_has_seeded_initial_data_v1"
 
+    static func markSeeded() {
+        UserDefaults.standard.set(true, forKey: seededKey)
+    }
+
     @MainActor
     static func seedIfNeeded(context: ModelContext) {
         guard !UserDefaults.standard.bool(forKey: seededKey) else { return }

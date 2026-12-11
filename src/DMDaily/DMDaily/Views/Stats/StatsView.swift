@@ -3,12 +3,16 @@ import SwiftData
 import SwiftUI
 
 struct StatsView: View {
+    @Environment(\.modelContext) private var modelContext
     @Environment(AppSettings.self) private var settings
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @Query private var memos: [MemoItem]
 
     let onShowToast: (String) -> Void
 
     @State private var csvURL: URL?
+    @State private var showClearConfirm: Bool = false
+    @State private var storageSizeText: String = LocalStorageManager.storeFileSizeText()
 
     private struct CategorySlice: Identifiable {
         let id: String
@@ -67,6 +71,7 @@ struct StatsView: View {
                     categoryDonutCard
                     trendBarCard
                     preferencesCard
+                    localStorageCard
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
@@ -74,6 +79,17 @@ struct StatsView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("统计与设置")
+            .onAppear {
+                storageSizeText = LocalStorageManager.storeFileSizeText()
+            }
+            .alert("确认清空全部本地数据？", isPresented: $showClearConfirm) {
+                Button("取消", role: .cancel) {}
+                Button("确认清空", role: .destructive) {
+                    clearAllLocalData()
+                }
+            } message: {
+                Text("将永久删除本机保存的所有收支记录（\(transactions.count) 条）、备忘与定时提醒（\(memos.count) 条），此操作不可恢复。")
+            }
         }
     }
 
@@ -223,6 +239,35 @@ struct StatsView: View {
                     Label("Face ID 应用锁", systemImage: "faceid")
                 }
                 .tint(AppTheme.income)
+            }
+            .font(.subheadline)
+        }
+        .dmCardStyle()
+    }
+
+    private var localStorageCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("本地存储与数据管理")
+                    .font(.headline)
+                Spacer()
+                Text("本地已持久化")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.income)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(AppTheme.income.opacity(0.14), in: Capsule())
+            }
+
+            VStack(spacing: 14) {
+                HStack {
+                    Label("本地数据库", systemImage: "internaldrive.fill")
+                    Spacer()
+                    Text("收支 \(transactions.count) 条 · 备忘 \(memos.count) 条 · \(storageSizeText)")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
 
                 Divider()
 
@@ -253,9 +298,38 @@ struct StatsView: View {
                             .background(AppTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                 }
+
+                Divider()
+
+                Button(role: .destructive) {
+                    showClearConfirm = true
+                } label: {
+                    HStack {
+                        Label("一键清空全部数据", systemImage: "trash.fill")
+                            .fontWeight(.semibold)
+                        Spacer()
+                        Text("不可恢复")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .foregroundStyle(AppTheme.expense)
+                }
+                .disabled(transactions.isEmpty && memos.isEmpty)
+                .opacity(transactions.isEmpty && memos.isEmpty ? 0.45 : 1)
             }
             .font(.subheadline)
         }
         .dmCardStyle()
+    }
+
+    private func clearAllLocalData() {
+        do {
+            try LocalStorageManager.clearAllData(context: modelContext, settings: settings)
+            csvURL = nil
+            storageSizeText = LocalStorageManager.storeFileSizeText()
+            onShowToast("已清空全部本地数据")
+        } catch {
+            onShowToast("清空失败：\(error.localizedDescription)")
+        }
     }
 }

@@ -172,6 +172,7 @@ struct MemoView: View {
                 Button {
                     memo.isCompleted.toggle()
                     memo.updatedAt = .now
+                    try? modelContext.save()
                     if memo.isCompleted {
                         NotificationManager.shared.cancelReminder(for: memo)
                         onShowToast("已完成：\(memo.title)")

@@ -7,18 +7,7 @@ struct DMDailyApp: App {
     @State private var authManager = BiometricAuthManager()
     @Environment(\.scenePhase) private var scenePhase
 
-    let sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Transaction.self,
-            MemoItem.self
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    let sharedModelContainer: ModelContainer = LocalStorageManager.makeModelContainer()
 
     init() {
         NotificationManager.shared.configure()
@@ -43,8 +32,11 @@ struct DMDailyApp: App {
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .background && settings.biometricLockEnabled {
-                    authManager.lockIfNeeded(enabled: true)
+                if newPhase == .background {
+                    try? sharedModelContainer.mainContext.save()
+                    if settings.biometricLockEnabled {
+                        authManager.lockIfNeeded(enabled: true)
+                    }
                 } else if newPhase == .active && settings.biometricLockEnabled && !authManager.isUnlocked {
                     authManager.authenticate()
                 }
