@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DM Daily（日常记）— iOS 交互原型</title>
+<style>
+  :root {
+    --bg-page: #0f172a;
+    --panel-bg: rgba(30, 41, 59, 0.78);
+    --panel-border: rgba(148, 163, 184, 0.18);
+    --panel-text: #e2e8f0;
+    --panel-muted: #94a3b8;
+
+    /* iOS Light Theme Tokens */
+    --ios-bg: #F2F2F7;
+    --ios-card: #FFFFFF;
+    --ios-card-elevated: #FFFFFF;
+    --ios-surface-2: #E5E5EA;
+    --ios-text: #111827;
+    --ios-text-secondary: #6B7280;
+    --ios-text-tertiary: #9CA3AF;
+    --ios-border: rgba(17, 24, 39, 0.07);
+    --ios-accent: #2563EB;
+    --ios-accent-soft: rgba(37, 99, 235, 0.12);
+    --ios-expense: #EF4444;
+    --ios-expense-soft: rgba(239, 68, 68, 0.12);
+    --ios-income: #10B981;
+    --ios-income-soft: rgba(16, 185, 129, 0.12);
+    --ios-warn: #F59E0B;
+    --ios-warn-soft: rgba(245, 158, 11, 0.14);
+    --ios-purple: #8B5CF6;
+    --ios-purple-soft: rgba(139, 92, 246, 0.14);
+    --ios-tab-bg: rgba(255, 255, 255, 0.88);
+    --ios-hero-grad: linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #3B82F6 100%);
+    --ios-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  }
+
+  .phone-screen.dark {
+    --ios-bg: #000000;
+    --ios-card: #1C1C1E;
+    --ios-card-elevated: #2C2C2E;
+    --ios-surface-2: #2C2C2E;
+    --ios-text: #F9FAFB;
+    --ios-text-secondary: #9CA3AF;
+    --ios-text-tertiary: #6B7280;
+    --ios-border: rgba(255, 255, 255, 0.08);
+    --ios-accent: #3B82F6;
+    --ios-accent-soft: rgba(59, 130, 246, 0.2);
+    --ios-expense: #F87171;
+    --ios-expense-soft: rgba(248, 113, 113, 0.18);
+    --ios-income: #34D399;
+    --ios-income-soft: rgba(52, 211, 153, 0.18);
+    --ios-warn: #FBBF24;
+    --ios-warn-soft: rgba(251, 191, 36, 0.2);
+    --ios-purple: #A78BFA;
+    --ios-purple-soft: rgba(167, 139, 250, 0.2);
+    --ios-tab-bg: rgba(28, 28, 30, 0.9);
+    --ios-hero-grad: linear-gradient(135deg, #172554 0%, #1D4ED8 55%, #2563EB 100%);
+    --ios-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 55%, #020617 100%);
+    color: var(--panel-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+  }
+
+  .workspace {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 36px;
+    max-width: 1120px;
+    width: 100%;
+  }
+
+  /* Left Spec & Controls Sidebar */
+  .sidebar {
+    width: 340px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--panel-border);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    position: sticky;
+    top: 24px;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .app-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563EB, #10B981);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+  }
+
+  .sidebar h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .sidebar .subtitle {
+    font-size: 12px;
+    color: var(--panel-muted);
+    margin-top: 2px;
+  }
+
+  .spec-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cbd5e1;
+    margin: 0 0 18px;
+  }
+
+  .control-group {
+    margin-bottom: 18px;
+  }
+
+  .control-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--panel-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    border: 1px solid var(--panel-border);
+    background: rgba(15, 23, 42, 0.55);
+    color: #e2e8f0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .ctrl-btn:hover {
+    background: rgba(37, 99, 235, 0.25);
+    border-color: rgba(59, 130, 246, 0.55);
+  }
+
+  .ctrl-btn.active {
+    background: #2563EB;
+    border-color: #3B82F6;
+    color: #fff;
+  }
+
+  .ctrl-btn.full {
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .feature-list li {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    display: flex;
+    gap: 8px;
+  }
+
+  .feature-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #38bdf8;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  .token-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .swatch {
+    flex: 1;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  /* iPhone 16 Pro Frame */
+  .phone-frame {
+    width: 393px;
+    height: 832px;
+    background: #111;
+    border-radius: 54px;
+    padding: 11px;
+    box-shadow:
+      0 0 0 2px #334155,
+      0 30px 80px rgba(0, 0, 0, 0.65),
+      inset 0 0 8px rgba(255, 255, 255, 0.15);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    background: var(--ios-bg);
+    color: var(--ios-text);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  /* Status Bar & Dynamic Island */
+  .status-bar {
+    height: 50px;
+    padding: 14px 26px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .dynamic-island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 116px;
+    height: 32px;
+    background: #000;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 11px;
+  }
+
+  .di-cam {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #1e3a8a, #020617);
+    border: 1px solid #1e293b;
+  }
+
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  /* Push Notification Banner */
+  .push-banner {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #111827;
+    backdrop-filter: blur(20px);
+    border-radius: 22px;
+    padding: 12px 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    z-index: 100;
+    transform: translateY(-140px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+  }
+
+  .phone-screen.dark .push-banner {
+    background: rgba(38, 38, 42, 0.95);
+    color: #F9FAFB;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .push-banner.show {
+    transform: translateY(42px);
+    opacity: 1;
+  }
+
+  .push-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .push-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2563EB, #10B981);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .push-title { font-size: 13.5px; font-weight: 700; }
+  .push-body { font-size: 12.5px; color: var(--ios-text-secondary); margin-top: 2px; }
+  .push-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .push-action-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .push-action-btn.primary { background: var(--ios-accent); color: #fff; }
+  .push-action-btn.ghost { background: var(--ios-surface-2); color: var(--ios-text); }
+
+  /* Scrollable Screen Content */
+  .screen-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 18px 98px;
+    scrollbar-width: none;
+  }
+  .screen-body::-webkit-scrollbar { display: none; }
+
+  .tab-view { display: none; animation: fadeIn 0.2s ease; }
+  .tab-view.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typography & Common UI */
+  .page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: 4px 0 16px;
+  }
+  .page-date { font-size: 12px; color: var(--ios-text-secondary); font-weight: 500; }
+  .page-title { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin: 2px 0 0; }
+  .icon-pill {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--ios-card);
+    border: 1px solid var(--ios-border);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: var(--ios-shadow);
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Hero Finance Card */
+  .hero-card {
+    background: var(--ios-hero-grad);
+    color: #fff;
+    border-radius: 24px;
+    padding: 18px 20px;
+    box-shadow: 0 14px 30px rgba(37, 99, 235, 0.28);
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-card::after {
+    content: "";
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    top: -50px;
+    right: -35px;
+    pointer-events: none;
+  }
+
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    opacity: 0.88;
+  }
+
+  .hero-badge {
+    background: rgba(255, 255, 255, 0.18);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .hero-balance {
+    font-size: 32px;
+    font-weight: 700;
+    margin: 6px 0 14px;
+    letter-spacing: -0.8px;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .hero-stat-box {
+    background: rgba(255, 255, 255, 0.13);
+    border-radius: 14px;
+    padding: 9px 12px;
+  }
+
+  .hero-stat-label { font-size: 11px; opacity: 0.82; }
+  .hero-stat-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+  .budget-bar-wrap { font-size: 11.5px; }
+  .budget-bar-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    opacity: 0.92;
+  }
+  .progress-track {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #34D399;
+    transition: width 0.35s ease;
+  }
+  .progress-fill.warn { background: #FBBF24; }
+  .progress-fill.danger { background: #F87171; }
+
+  /* Section Header */
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 16px 2px 10px;
+  }
+  .section-title { font-size: 15px; font-weight: 700; }
+  .section-link {
+    font-size: 12.5px;
+    color: var(--ios-accent);
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+
+  /* Reminder Action Banner */
+  .reminder-strip {
+    background: var(--ios-card);
+    border: 1px solid var(--ios-border);
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: var(--ios-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .due-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .due-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--ios-warn);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #fff;
+    transition: all 0.2s;
+  }
+  .due-check.done {
+    background: var(--ios-income);
+    border-color: var(--ios-income);
+  }
+
+  .due-info { flex: 1; min-width: 0; }
+  .due-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .due-title.done { text-decoration: line-through; color: var(--ios-text-tertiary); }
+  .due-meta { font-size: 11.5px; color: var(--ios-text-secondary); margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+
+  .quick-book-btn {
+    border: none;
+    background: var(--ios-accent-soft);
+    color: var(--ios-accent);
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Cards & Lists */
+  .card {
+    background: var(--ios-card);
+    border: 1px solid var(--ios-border);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: var(--ios-shadow);
+    margin-bottom: 12px;
+  }
+
+  .tx-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ios-border);
+  }
+  .tx-row:last-child { border-bottom: none; padding-bottom: 2px; }
+  .tx-row:first-child { padding-top: 2px; }
+
+  .tx-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-title { font-size: 14.5px; font-weight: 600; }
+  .tx-sub { font-size: 12px; color: var(--ios-text-secondary); margin-top: 2px; }
+  .tx-amount { font-size: 15.5px; font-weight: 700; text-align: right; }
+  .tx-amount.expense { color: var(--ios-text); }
+  .tx-amount.income { color: var(--ios-income); }
+  .tx-account { font-size: 11px; color: var(--ios-text-tertiary); text-align: right; margin-top: 2px; }
+
+  /* Filter Pills */
+  .chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+
+  .chip {
+    border: 1px solid var(--ios-border);
+    background: var(--ios-card);
+    color: var(--ios-text-secondary);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  .chip.active {
+    background: var(--ios-accent);
+    color: #fff;
+    border-color: var(--ios-accent);
+  }
+
+  /* Ledger Summary Row */
+  .summary-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sum-pill {
+    background: var(--ios-card);
+    border: 1px solid var(--ios-border);
+    border-radius: 16px;
+    padding: 11px 10px;
+    text-align: center;
+    box-shadow: var(--ios-shadow);
+  }
+  .sum-pill-lbl { font-size: 11px; color: var(--ios-text-secondary); }
+  .sum-pill-val { font-size: 14.5px; font-weight: 700; margin-top: 4px; }
+
+  /* Smart Grid (Apple Reminders Style) */
+  .smart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .smart-card {
+    background: var(--ios-card);
+    border: 1px solid var(--ios-border);
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: var(--ios-shadow);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .smart-card.active {
+    border-color: var(--ios-accent);
+    box-shadow: 0 0 0 2px var(--ios-accent-soft);
+  }
+  .smart-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .smart-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    color: #fff;
+  }
+  .smart-num { font-size: 22px; font-weight: 800; }
+  .smart-lbl { font-size: 12.5px; font-weight: 600; color: var(--ios-text-secondary); margin-top: 8px; }
+
+  /* Memo Cards */
+  .memo-item {
+    background: var(--ios-card);
+    border: 1px solid var(--ios-border);
+    border-radius: 18px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--ios-shadow);
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+  }
+
+  .memo-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
+  .badge.time { background: var(--ios-warn-soft); color: var(--ios-warn); }
+  .badge.repeat { background: var(--ios-purple-soft); color: var(--ios-purple); }
+  .badge.bill { background: var(--ios-accent-soft); color: var(--ios-accent); }
+  .badge.tag { background: var(--ios-surface-2); color: var(--ios-text-secondary); }
+  .badge.high { background: var(--ios-expense-soft); color: var(--ios-expense); }
+
+  /* Charts */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .donut-legend {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  .legend-left { display: flex; align-items: center; gap: 7px; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; }
+
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 118px;
+    padding-top: 16px;
+    gap: 8px;
+  }
+  .bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar-stick {
+    width: 22px;
+    border-radius: 8px 8px 4px 4px;
+    background: var(--ios-accent);
+    transition: height 0.35s ease;
+    min-height: 6px;
+  }
+  .bar-val { font-size: 10px; color: var(--ios-text-tertiary); }
+  .bar-lbl { font-size: 11px; color: var(--ios-text-secondary); font-weight: 500; }
+
+  /* Settings List */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--ios-border);
+    font-size: 14px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-left { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .switch {
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--ios-surface-2);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch.on { background: var(--ios-income); }
+  .switch::after {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  }
+  .switch.on::after { transform: translateX(18px); }
+
+  /* Bottom Tab Bar */
+  .tab-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 82px;
+    background: var(--ios-tab-bg);
+    backdrop-filter: blur(22px);
+    border-top: 1px solid var(--ios-border);
+    display: grid;
+    grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+    align-items: start;
+    padding: 8px 8px 0;
+    z-index: 30;
+  }
+
+  .tab-btn {
+    border: none;
+    background: none;
+    color: var(--ios-text-tertiary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  .tab-btn .t-ico { font-size: 20px; line-height: 1; }
+  .tab-btn.active { color: var(--ios-accent); }
+
+  .fab-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: -16px;
+  }
+  .fab {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    color: #fff;
+    font-size: 28px;
+    font-weight: 400;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45);
+    transition: transform 0.16s ease;
+  }
+  .fab:active { transform: scale(0.93); }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 130px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--ios-text);
+    opacity: 0.25;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  /* Quick Add Bottom Sheet */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.48);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--ios-card);
+    border-radius: 28px 28px 0 0;
+    padding: 12px 18px 28px;
+    z-index: 70;
+    transform: translateY(105%);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    max-height: 86%;
+    overflow-y: auto;
+  }
+  .sheet.open { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 38px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: var(--ios-text-tertiary);
+    opacity: 0.4;
+    margin: 0 auto 12px;
+  }
+
+  .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--ios-surface-2);
+    border-radius: 12px;
+    padding: 3px;
+    margin-bottom: 14px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--ios-text-secondary);
+    padding: 8px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  .seg-btn.active {
+    background: var(--ios-card-elevated);
+    color: var(--ios-text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .amount-display {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    background: var(--ios-bg);
+    border-radius: 16px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .amount-val {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .cat-item {
+    border: 1.5px solid transparent;
+    background: var(--ios-bg);
+    border-radius: 14px;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ios-text);
+    cursor: pointer;
+  }
+  .cat-item.active {
+    border-color: var(--ios-accent);
+    background: var(--ios-accent-soft);
+    color: var(--ios-accent);
+  }
+
+  .form-input {
+    width: 100%;
+    border: 1px solid var(--ios-border);
+    background: var(--ios-bg);
+    color: var(--ios-text);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    font-family: inherit;
+    margin-bottom: 10px;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--ios-accent); }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+  .key-btn {
+    border: none;
+    background: var(--ios-bg);
+    color: var(--ios-text);
+    height: 44px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .key-btn:active { opacity: 0.7; }
+  .key-btn.submit {
+    background: var(--ios-accent);
+    color: #fff;
+    font-size: 15px;
+    grid-row: span 2;
+    height: auto;
+  }
+
+  .toast {
+    position: absolute;
+    bottom: 96px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(17, 24, 39, 0.92);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 90;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 860px) {
+    .workspace { flex-direction: column; align-items: center; }
+    .sidebar { width: 100%; max-width: 420px; position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="workspace">
+  <!-- Left Interactive Spec Panel -->
+  <aside class="sidebar">
+    <div class="brand-row">
+      <div class="app-icon">记</div>
+      <div>
+        <h1>DM Daily（日常记）</h1>
+        <div class="subtitle">iOS 原生交互原型 · SwiftUI + SwiftData</div>
+      </div>
+    </div>
+    <p class="spec-desc">
+      融合 <strong>Dime / Inpenso</strong> 的极简记账交互与 <strong>Apple Reminders</strong> 的智能提醒体验。右侧手机画面支持完整点击交互、真实新增记录与通知模拟。
+    </p>
+
+    <div class="control-group">
+      <div class="control-label">外观主题切换</div>
+      <div class="btn-row">
+        <button class="ctrl-btn active" id="btnLight" onclick="setTheme(false)">☀️ 浅色模式</button>
+        <button class="ctrl-btn" id="btnDark" onclick="setTheme(true)">🌙 深色模式</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">交互演示快捷入口</div>
+      <div class="btn-row">
+        <button class="ctrl-btn" onclick="openSheet('tx')">➕ 极速记一笔</button>
+        <button class="ctrl-btn" onclick="openSheet('memo')">📝 新建备忘提醒</button>
+      </div>
+      <button class="ctrl-btn full" onclick="triggerPushDemo()">🔔 模拟 iOS 到期提醒推送弹窗</button>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">核心设计亮点</div>
+      <ul class="feature-list">
+        <li><span class="feature-dot"></span><span><strong>提醒一键入账：</strong>到期账单提醒点击「一键入账」，自动生成对应支出流水并标记完成。</span></li>
+        <li><span class="feature-dot"></span><span><strong>3 秒数字键盘记账：</strong>底部悬浮 <code>+</code> 呼出自定义键盘，无需跳转多级页面。</span></li>
+        <li><span class="feature-dot"></span><span><strong>智能分组备忘：</strong>2×2 卡片区分「今天 / 计划 / 提醒 / 记事」，支持重复周期与优先级。</span></li>
+        <li><span class="feature-dot"></span><span><strong>预算可视化：</strong>实时计算月度预算进度条、分类环形占比与 7 日趋势柱状图。</span></li>
+      </ul>
+    </div>
+
+    <div class="control-group" style="margin-bottom:0;">
+      <div class="control-label">Design Tokens</div>
+      <div class="token-row">
+        <div class="swatch" style="background:#2563EB;">主色</div>
+        <div class="swatch" style="background:#10B981;">收入</div>
+        <div class="swatch" style="background:#EF4444;">支出</div>
+        <div class="swatch" style="background:#F59E0B;">提醒</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right iPhone 16 Pro Prototype -->
+  <div class="phone-frame">
+    <div class="phone-screen" id="phoneScreen">
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <span>15:11</span>
+        <div class="dynamic-island"><div class="di-cam"></div></div>
+        <div class="status-icons"><span>5G</span><span>🔋 92%</span></div>
+      </div>
+
+      <!-- Simulated iOS Push Banner -->
+      <div class="push-banner" id="pushBanner">
+        <div class="push-top">
+          <div class="push-ico">记</div>
+          <div style="flex:1;">
+            <div class="push-title">房租到期提醒 · 提前15分钟</div>
+            <div class="push-body">本月房租 ¥3,500（每月15日重复），是否立即入账？</div>
+          </div>
+        </div>
+        <div class="push-actions">
+          <button class="push-action-btn primary" onclick="handlePushBook(event)">一键入账 ¥3,500</button>
+          <button class="push-action-btn ghost" onclick="hidePushDemo(event)">稍后提醒</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="screen-body" id="screenBody">
+        <!-- TAB 1: HOME -->
+        <section class="tab-view active" id="tab-home">
+          <div class="page-header">
+            <div>
+              <div class="page-date">2026年12月11日 · 星期五</div>
+              <h2 class="page-title">今日总览</h2>
+            </div>
+            <button class="icon-pill" title="触发模拟推送" onclick="triggerPushDemo()">🔔</button>
+          </div>
+
+          <div class="hero-card">
+            <div class="hero-top">
+              <span>12月结余</span>
+              <span class="hero-badge" id="heroBudgetTag">预算健康</span>
+            </div>
+            <div class="hero-balance num" id="heroBalance">¥0.00</div>
+            <div class="hero-stats">
+              <div class="hero-stat-box">
+                <div class="hero-stat-label">本月收入</div>
+                <div class="hero-stat-val num" id="heroIncome">¥0.00</div>
+              </div>
+              <div class="hero-stat-box">
+                <div class="hero-stat-label">本月支出</div>
+                <div class="hero-stat-val num" id="heroExpense">¥0.00</div>
+              </div>
+            </div>
+            <div class="budget-bar-wrap">
+              <div class="budget-bar-head">
+                <span>月度预算进度</span>
+                <span class="num" id="heroBudgetText">¥0 / ¥8,000</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="heroBudgetFill" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <span class="section-title">⏰ 待办与账单提醒</span>
+            <button class="section-link" onclick="switchTab('memo')">全部提醒 ›</button>
+          </div>
+          <div class="reminder-strip" id="homeDueList"></div>
+
+          <div class="section-head">
+            <span class="section-title">🧾 近期收支</span>
+            <button class="section-link" onclick="switchTab('ledger')">查看账本 ›</button>
+          </div>
+          <div class="card" id="homeRecentTx"></div>
+        </section>
+
+        <!-- TAB 2: LEDGER -->
+        <section class="tab-view" id="tab-ledger">
+          <div class="page-header">
+            <div>
+              <div class="page-date">收支明细 · 2026年12月</div>
+              <h2 class="page-title">账本</h2>
+            </div>
+            <button class="icon-pill" onclick="openSheet('tx')">＋</button>
+          </div>
+
+          <div class="summary-3">
+            <div class="sum-pill">
+              <div class="sum-pill-lbl">本月支出</div>
+              <div class="sum-pill-val num" style="color:var(--ios-expense);" id="ledExpense">¥0</div>
+            </div>
+            <div class="sum-pill">
+              <div class="sum-pill-lbl">本月收入</div>
+              <div class="sum-pill-val num" style="color:var(--ios-income);" id="ledIncome">¥0</div>
+            </div>
+            <div class="sum-pill">
+              <div class="sum-pill-lbl">月度结余</div>
+              <div class="sum-pill-val num" id="ledNet">¥0</div>
+            </div>
+          </div>
+
+          <div class="chips" id="ledgerChips"></div>
+          <div class="card" id="ledgerList"></div>
+        </section>
+
+        <!-- TAB 3: MEMO & REMINDERS -->
+        <section class="tab-view" id="tab-memo">
+          <div class="page-header">
+            <div>
+              <div class="page-date">记事与定时提醒</div>
+              <h2 class="page-title">备忘</h2>
+            </div>
+            <button class="icon-pill" onclick="openSheet('memo')">✎</button>
+          </div>
+
+          <div class="smart-grid" id="memoSmartGrid"></div>
+          <div id="memoList"></div>
+        </section>
+
+        <!-- TAB 4: STATS & SETTINGS -->
+        <section class="tab-view" id="tab-stats">
+          <div class="page-header">
+            <div>
+              <div class="page-date">消费洞察与系统偏好</div>
+              <h2 class="page-title">统计与设置</h2>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="margin:0 0 12px;">
+              <span class="section-title">支出分类占比</span>
+              <span style="font-size:12px;color:var(--ios-text-secondary);">2026年12月</span>
+            </div>
+            <div class="donut-wrap" id="donutContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="margin:0 0 4px;">
+              <span class="section-title">近 6 日支出趋势</span>
+              <span style="font-size:12px;color:var(--ios-text-secondary);">单位：元</span>
+            </div>
+            <div class="bar-chart" id="barChart"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-title" style="margin-bottom:8px;">提醒与安全偏好</div>
+            <div class="setting-row">
+              <div class="setting-left"><span>🔔</span><span>每晚 21:00 记账打卡提醒</span></div>
+              <div class="switch on" onclick="this.classList.toggle('on'); showToast('已更新每日记账提醒')"></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-left"><span>☁️</span><span>iCloud 自动同步</span></div>
+              <div class="switch on" onclick="this.classList.toggle('on'); showToast('已切换 iCloud 同步状态')"></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-left"><span>🔐</span><span>Face ID 应用锁</span></div>
+              <div class="switch" onclick="this.classList.toggle('on'); showToast('已更新生物识别锁设置')"></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-left"><span>🌙</span><span>深色外观</span></div>
+              <div class="switch" id="settingDarkSwitch" onclick="toggleThemeFromSetting()"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast">已保存</div>
+
+      <!-- Bottom Tab Bar -->
+      <nav class="tab-bar">
+        <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">
+          <span class="t-ico">🏠</span><span>首页</span>
+        </button>
+        <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">
+          <span class="t-ico">💳</span><span>账本</span>
+        </button>
+        <div class="fab-wrap">
+          <button class="fab" onclick="openSheet('tx')" title="快速记录">＋</button>
+        </div>
+        <button class="tab-btn" data-tab="memo" onclick="switchTab('memo')">
+          <span class="t-ico">📝</span><span>备忘</span>
+        </button>
+        <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">
+          <span class="t-ico">📊</span><span>统计</span>
+        </button>
+      </nav>
+      <div class="home-indicator"></div>
+
+      <!-- Quick Add Sheet -->
+      <div class="sheet-backdrop" id="sheetBackdrop" onclick="closeSheet()"></div>
+      <div class="sheet" id="quickSheet">
+        <div class="sheet-handle"></div>
+        <div class="segmented">
+          <button class="seg-btn active" id="segTx" onclick="switchSheetMode('tx')">💰 记一笔</button>
+          <button class="seg-btn" id="segMemo" onclick="switchSheetMode('memo')">⏰ 记备忘 / 提醒</button>
+        </div>
+
+        <!-- Mode A: Transaction -->
+        <div id="sheetTxForm">
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button class="chip active" id="txTypeExp" onclick="setTxType('expense')">支出</button>
+            <button class="chip" id="txTypeInc" onclick="setTxType('income')">收入</button>
+            <select class="form-input" id="txAccount" style="margin:0 0 0 auto;width:auto;padding:5px 10px;font-size:12px;">
+              <option value="微信支付">微信支付</option>
+              <option value="支付宝">支付宝</option>
+              <option value="招商银行卡">招商银行卡</option>
+              <option value="现金">现金</option>
+            </select>
+          </div>
+          <div class="amount-display">
+            <span style="font-size:14px;color:var(--ios-text-secondary);font-weight:600;" id="txCatLabel">🍜 餐饮</span>
+            <span class="amount-val num" id="txAmountVal">¥0</span>
+          </div>
+          <div class="cat-grid" id="sheetCatGrid"></div>
+          <input class="form-input" id="txNote" placeholder="添加备注（如：瑞幸拿铁、打车去机场）..." />
+          <div class="keypad">
+            <button class="key-btn" onclick="pressKey('7')">7</button>
+            <button class="key-btn" onclick="pressKey('8')">8</button>
+            <button class="key-btn" onclick="pressKey('9')">9</button>
+            <button class="key-btn" onclick="pressKey('del')">⌫</button>
+            <button class="key-btn" onclick="pressKey('4')">4</button>
+            <button class="key-btn" onclick="pressKey('5')">5</button>
+            <button class="key-btn" onclick="pressKey('6')">6</button>
+            <button class="key-btn" onclick="pressKey('clear')">C</button>
+            <button class="key-btn" onclick="pressKey('1')">1</button>
+            <button class="key-btn" onclick="pressKey('2')">2</button>
+            <button class="key-btn" onclick="pressKey('3')">3</button>
+            <button class="key-btn submit" onclick="submitTransaction()">保存</button>
+            <button class="key-btn" onclick="pressKey('0')" style="grid-column:span 2;">0</button>
+            <button class="key-btn" onclick="pressKey('.')">.</button>
+          </div>
+        </div>
+
+        <!-- Mode B: Memo / Reminder -->
+        <div id="sheetMemoForm" style="display:none;">
+          <input class="form-input" id="memoTitle" placeholder="标题（如：缴纳信用卡账单 / 整理周报）" />
+          <textarea class="form-input" id="memoContent" rows="3" placeholder="备忘详细内容、清单或说明..."></textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <select class="form-input" id="memoKind">
+              <option value="reminder">⏰ 待办提醒</option>
+              <option value="note">📄 随手记事</option>
+            </select>
+            <select class="form-input" id="memoPriority">
+              <option value="high">🔴 高优先级</option>
+              <option value="normal" selected>🔵 普通</option>
+              <option value="low">⚪ 低优先级</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input class="form-input" id="memoTime" value="今天 18:00" placeholder="提醒时间" />
+            <select class="form-input" id="memoRepeat">
+              <option value="">不重复</option>
+              <option value="每天">每天重复</option>
+              <option value="每周">每周重复</option>
+              <option value="每月">每月重复</option>
+            </select>
+          </div>
+          <input class="form-input" id="memoLinkedAmt" type="number" placeholder="可选：关联账单金额（到期支持一键入账）" />
+          <button class="ctrl-btn active full" style="height:44px;border-radius:14px;font-size:15px;" onclick="submitMemo()">保存备忘并设定提醒</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MONTHLY_BUDGET = 8000;
+
+  const CATEGORIES = {
+    expense: [
+      { id: 'food', name: '餐饮', icon: '🍜', color: '#F97316', bg: 'rgba(249,115,22,0.14)' },
+      { id: 'transport', name: '交通', icon: '🚇', color: '#3B82F6', bg: 'rgba(59,130,246,0.14)' },
+      { id: 'housing', name: '居住', icon: '🏠', color: '#8B5CF6', bg: 'rgba(139,92,246,0.14)' },
+      { id: 'shopping', name: '购物', icon: '🛍️', color: '#EC4899', bg: 'rgba(236,72,153,0.14)' },
+      { id: 'entertain', name: '娱乐', icon: '🎬', color: '#14B8A6', bg: 'rgba(20,184,166,0.14)' },
+      { id: 'health', name: '医疗', icon: '💊', color: '#EF4444', bg: 'rgba(239,68,68,0.14)' },
+      { id: 'study', name: '学习', icon: '📚', color: '#6366F1', bg: 'rgba(99,102,241,0.14)' },
+      { id: 'other', name: '其他', icon: '📦', color: '#64748B', bg: 'rgba(100,116,139,0.14)' }
+    ],
+    income: [
+      { id: 'salary', name: '工资', icon: '💼', color: '#10B981', bg: 'rgba(16,185,129,0.14)' },
+      { id: 'bonus', name: '奖金', icon: '🎁', color: '#F59E0B', bg: 'rgba(245,158,11,0.14)' },
+      { id: 'invest', name: '理财', icon: '📈', color: '#06B6D4', bg: 'rgba(6,182,212,0.14)' },
+      { id: 'refund', name: '报销', icon: '🧾', color: '#8B5CF6', bg: 'rgba(139,92,246,0.14)' }
+    ]
+  };
+
+  let state = {
+    dark: false,
+    activeTab: 'home',
+    ledgerFilter: 'all',
+    memoFilter: 'today',
+    sheetTxType: 'expense',
+    sheetCatId: 'food',
+    keypadVal: '0',
+    transactions: [
+      { id: 1, type: 'expense', catId: 'food', amount: 46.5, account: '微信支付', note: '午餐轻食沙拉 + 美式', time: '今天 12:25', day: '12/11' },
+      { id: 2, type: 'expense', catId: 'transport', amount: 18.0, account: '支付宝', note: '地铁通勤往返', time: '今天 09:10', day: '12/11' },
+      { id: 3, type: 'income', catId: 'salary', amount: 18500.0, account: '招商银行卡', note: '12月薪资到账', time: '昨天 10:00', day: '12/10' },
+      { id: 4, type: 'expense', catId: 'shopping', amount: 329.0, account: '支付宝', note: '冬季保暖外套', time: '昨天 20:18', day: '12/10' },
+      { id: 5, type: 'expense', catId: 'food', amount: 186.0, account: '微信支付', note: '朋友聚餐火锅', time: '12月9日 19:40', day: '12/09' },
+      { id: 6, type: 'expense', catId: 'housing', amount: 240.0, account: '支付宝', note: '电费与宽带费', time: '12月8日 14:15', day: '12/08' },
+      { id: 7, type: 'expense', catId: 'entertain', amount: 98.0, account: '微信支付', note: '周末电影票 2 张', time: '12月7日 16:30', day: '12/07' },
+      { id: 8, type: 'expense', catId: 'study', amount: 128.0, account: '招商银行卡', note: 'SwiftUI 进阶电子书', time: '12月6日 21:05', day: '12/06' }
+    ],
+    memos: [
+      { id: 101, kind: 'reminder', title: '缴纳本月房租', content: '转账给房东并截图留存，备注12月房租', time: '今天 18:00', repeat: '每月15日', priority: 'high', linkedAmount: 3500, linkedCat: 'housing', done: false },
+      { id: 102, kind: 'reminder', title: '还招商银行信用卡', content: '本期账单已出，避免逾期', time: '明天 10:00', repeat: '每月', priority: 'high', linkedAmount: 1280, linkedCat: 'other', done: false },
+      { id: 103, kind: 'reminder', title: '提交差旅报销发票', content: '整理高铁票与酒店电子发票上传OA', time: '今天 17:30', repeat: '', priority: 'normal', linkedAmount: null, done: false },
+      { id: 104, kind: 'note', title: 'iOS App 核心设计灵感', content: '1. 首页合并今日预算与即将到期提醒\n2. 支持提醒一键转入账\n3. 保持 Apple HIG 极简留白', time: '置顶记事', repeat: '', priority: 'normal', linkedAmount: null, done: false }
+    ]
+  };
+
+  function getCat(type, id) {
+    const list = CATEGORIES[type] || [];
+    return list.find(c => c.id === id) || list[0];
+  }
+
+  function fmtMoney(n) {
+    return '¥' + Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    document.getElementById('screenBody').scrollTop = 0;
+    renderAll();
+  }
+
+  function setTheme(isDark) {
+    state.dark = isDark;
+    document.getElementById('phoneScreen').classList.toggle('dark', isDark);
+    document.getElementById('btnLight').classList.toggle('active', !isDark);
+    document.getElementById('btnDark').classList.toggle('active', isDark);
+    const sw = document.getElementById('settingDarkSwitch');
+    if (sw) sw.classList.toggle('on', isDark);
+  }
+
+  function toggleThemeFromSetting() {
+    setTheme(!state.dark);
+  }
+
+  function renderAll() {
+    const totalInc = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const totalExp = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const net = totalInc - totalExp;
+    const pct = Math.min(100, Math.round((totalExp / MONTHLY_BUDGET) * 100));
+
+    // Hero
+    document.getElementById('heroBalance').textContent = fmtMoney(net);
+    document.getElementById('heroIncome').textContent = fmtMoney(totalInc);
+    document.getElementById('heroExpense').textContent = fmtMoney(totalExp);
+    document.getElementById('heroBudgetText').textContent = `¥${Math.round(totalExp).toLocaleString()} / ¥${MONTHLY_BUDGET.toLocaleString()} (${pct}%)`;
+    const fill = document.getElementById('heroBudgetFill');
+    fill.style.width = pct + '%';
+    fill.className = 'progress-fill' + (pct >= 90 ? ' danger' : pct >= 70 ? ' warn' : '');
+    document.getElementById('heroBudgetTag').textContent = pct >= 90 ? '接近上限' : pct >= 70 ? '注意节奏' : '预算健康';
+
+    // Home Due Reminders
+    const dueList = state.memos.filter(m => m.kind === 'reminder' && !m.done).slice(0, 3);
+    const homeDueEl = document.getElementById('homeDueList');
+    if (dueList.length === 0) {
+      homeDueEl.innerHTML = `<div style="text-align:center;padding:8px;font-size:13px;color:var(--ios-text-secondary);">🎉 今日提醒已全部完成</div>`;
+    } else {
+      homeDueEl.innerHTML = dueList.map(m => `
+        <div class="due-item">
+          <div class="due-check ${m.done ? 'done' : ''}" onclick="toggleMemoDone(${m.id})">${m.done ? '✓' : ''}</div>
+          <div class="due-info">
+            <div class="due-title ${m.done ? 'done' : ''}">${m.title}</div>
+            <div class="due-meta"><span>⏰ ${m.time}</span>${m.repeat ? `<span>· ${m.repeat}</span>` : ''}</div>
+          </div>
+          ${m.linkedAmount ? `<button class="quick-book-btn" onclick="quickBookMemo(${m.id})">一键入账 ¥${m.linkedAmount}</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // Home Recent Tx
+    document.getElementById('homeRecentTx').innerHTML = renderTxRows(state.transactions.slice(0, 4));
+
+    // Ledger Summary & Chips
+    document.getElementById('ledExpense').textContent = '¥' + Math.round(totalExp).toLocaleString();
+    document.getElementById('ledIncome').textContent = '¥' + Math.round(totalInc).toLocaleString();
+    document.getElementById('ledNet').textContent = '¥' + Math.round(net).toLocaleString();
+
+    const filterOpts = [
+      { id: 'all', label: '全部' },
+      { id: 'expense', label: '支出' },
+      { id: 'income', label: '收入' },
+      ...CATEGORIES.expense.slice(0, 5).map(c => ({ id: c.id, label: c.icon + ' ' + c.name }))
+    ];
+    document.getElementById('ledgerChips').innerHTML = filterOpts.map(f =>
+      `<button class="chip ${state.ledgerFilter === f.id ? 'active' : ''}" onclick="setLedgerFilter('${f.id}')">${f.label}</button>`
+    ).join('');
+
+    const filteredTx = state.transactions.filter(t => {
+      if (state.ledgerFilter === 'all') return true;
+      if (state.ledgerFilter === 'expense' || state.ledgerFilter === 'income') return t.type === state.ledgerFilter;
+      return t.catId === state.ledgerFilter;
+    });
+    document.getElementById('ledgerList').innerHTML = filteredTx.length
+      ? renderTxRows(filteredTx)
+      : `<div style="text-align:center;padding:20px;font-size:13px;color:var(--ios-text-secondary);">暂无该分类下的收支记录</div>`;
+
+    // Memo Smart Grid
+    const todayCnt = state.memos.filter(m => m.kind === 'reminder' && !m.done && m.time.includes('今天')).length;
+    const planCnt = state.memos.filter(m => m.kind === 'reminder' && !m.done).length;
+    const noteCnt = state.memos.filter(m => m.kind === 'note').length;
+    const allCnt = state.memos.length;
+
+    const smartDefs = [
+      { id: 'today', label: '今天提醒', count: todayCnt, icon: '☀️', color: '#F59E0B' },
+      { id: 'plan', label: '待办计划', count: planCnt, icon: '⏰', color: '#2563EB' },
+      { id: 'note', label: '随手记事', count: noteCnt, icon: '📄', color: '#8B5CF6' },
+      { id: 'all', label: '全部备忘', count: allCnt, icon: '🗂️', color: '#10B981' }
+    ];
+    document.getElementById('memoSmartGrid').innerHTML = smartDefs.map(s => `
+      <div class="smart-card ${state.memoFilter === s.id ? 'active' : ''}" onclick="setMemoFilter('${s.id}')">
+        <div class="smart-card-top">
+          <div class="smart-ico" style="background:${s.color};">${s.icon}</div>
+          <div class="smart-num num">${s.count}</div>
+        </div>
+        <div class="smart-lbl">${s.label}</div>
+      </div>
+    `).join('');
+
+    const filteredMemos = state.memos.filter(m => {
+      if (state.memoFilter === 'today') return m.kind === 'reminder' && m.time.includes('今天');
+      if (state.memoFilter === 'plan') return m.kind === 'reminder' && !m.done;
+      if (state.memoFilter === 'note') return m.kind === 'note';
+      return true;
+    });
+
+    document.getElementById('memoList').innerHTML = filteredMemos.length ? filteredMemos.map(m => `
+      <div class="memo-item">
+        ${m.kind === 'reminder'
+          ? `<div class="due-check ${m.done ? 'done' : ''}" onclick="toggleMemoDone(${m.id})">${m.done ? '✓' : ''}</div>`
+          : `<div style="font-size:18px;margin-top:1px;">📌</div>`
+        }
+        <div style="flex:1;min-width:0;">
+          <div class="due-title ${m.done ? 'done' : ''}">${m.title}</div>
+          <div style="font-size:12.5px;color:var(--ios-text-secondary);margin-top:4px;white-space:pre-line;line-height:1.45;">${m.content}</div>
+          <div class="memo-badges">
+            ${m.priority === 'high' ? `<span class="badge high">高优先级</span>` : ''}
+            <span class="badge time">⏰ ${m.time}</span>
+            ${m.repeat ? `<span class="badge repeat">🔁 ${m.repeat}</span>` : ''}
+            ${m.linkedAmount ? `<span class="badge bill" style="cursor:pointer;" onclick="quickBookMemo(${m.id})">💰 关联 ¥${m.linkedAmount} · 点击入账</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('') : `<div class="card" style="text-align:center;color:var(--ios-text-secondary);font-size:13px;">当前分组暂无内容</div>`;
+
+    // Charts
+    renderCharts();
+  }
+
+  function renderTxRows(list) {
+    return list.map(t => {
+      const cat = getCat(t.type, t.catId);
+      const sign = t.type === 'income' ? '+' : '-';
+      return `
+        <div class="tx-row">
+          <div class="tx-icon" style="background:${cat.bg};">${cat.icon}</div>
+          <div class="tx-info">
+            <div class="tx-title">${cat.name}${t.note ? ' · ' + t.note : ''}</div>
+            <div class="tx-sub">${t.time}</div>
+          </div>
+          <div>
+            <div class="tx-amount num ${t.type}">${sign}${fmtMoney(t.amount)}</div>
+            <div class="tx-account">${t.account}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderCharts() {
+    // Donut by expense category
+    const expByCat = {};
+    let totalExp = 0;
+    state.transactions.filter(t => t.type === 'expense').forEach(t => {
+      expByCat[t.catId] = (expByCat[t.catId] || 0) + t.amount;
+      totalExp += t.amount;
+    });
+    const entries = Object.entries(expByCat).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    let offset = 0;
+    const radius = 44;
+    const circ = 2 * Math.PI * radius;
+    const circles = entries.map(([catId, val]) => {
+      const cat = getCat('expense', catId);
+      const frac = totalExp ? val / totalExp : 0;
+      const dash = frac * circ;
+      const seg = `<circle cx="56" cy="56" r="${radius}" fill="none" stroke="${cat.color}" stroke-width="14" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 56 56)" />`;
+      offset += dash;
+      return seg;
+    }).join('');
+
+    const legend = entries.map(([catId, val]) => {
+      const cat = getCat('expense', catId);
+      const pct = totalExp ? Math.round((val / totalExp) * 100) : 0;
+      return `
+        <div class="legend-row">
+          <div class="legend-left"><span class="legend-dot" style="background:${cat.color};"></span><span>${cat.name}</span></div>
+          <span class="num" style="font-weight:600;">¥${Math.round(val)} (${pct}%)</span>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('donutContainer').innerHTML = `
+      <svg width="112" height="112" viewBox="0 0 112 112" style="flex-shrink:0;">
+        <circle cx="56" cy="56" r="${radius}" fill="none" stroke="var(--ios-surface-2)" stroke-width="14" />
+        ${circles}
+        <text x="56" y="53" text-anchor="middle" fill="var(--ios-text-secondary)" font-size="10">总支出</text>
+        <text x="56" y="68" text-anchor="middle" fill="var(--ios-text)" font-size="13" font-weight="700">¥${Math.round(totalExp)}</text>
+      </svg>
+      <div class="donut-legend">${legend}</div>
+    `;
+
+    // 6-day bar chart
+    const days = ['12/06', '12/07', '12/08', '12/09', '12/10', '12/11'];
+    const sums = days.map(d => state.transactions.filter(t => t.type === 'expense' && t.day === d).reduce((s, t) => s + t.amount, 0));
+    const maxVal = Math.max(...sums, 100);
+    document.getElementById('barChart').innerHTML = days.map((d, i) => {
+      const h = Math.max(8, Math.round((sums[i] / maxVal) * 76));
+      return `
+        <div class="bar-col">
+          <div class="bar-val num">${sums[i] ? Math.round(sums[i]) : ''}</div>
+          <div class="bar-stick" style="height:${h}px;opacity:${i === days.length - 1 ? 1 : 0.62};"></div>
+          <div class="bar-lbl">${d.slice(3)}日</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function setLedgerFilter(f) { state.ledgerFilter = f; renderAll(); }
+  function setMemoFilter(f) { state.memoFilter = f; renderAll(); }
+
+  function toggleMemoDone(id) {
+    const m = state.memos.find(x => x.id === id);
+    if (!m) return;
+    m.done = !m.done;
+    showToast(m.done ? '已完成：' + m.title : '已恢复待办');
+    renderAll();
+  }
+
+  function quickBookMemo(id) {
+    const m = state.memos.find(x => x.id === id);
+    if (!m || !m.linkedAmount) return;
+    state.transactions.unshift({
+      id: Date.now(),
+      type: 'expense',
+      catId: m.linkedCat || 'housing',
+      amount: Number(m.linkedAmount),
+      account: '招商银行卡',
+      note: m.title + '（提醒一键入账）',
+      time: '刚刚',
+      day: '12/11'
+    });
+    m.done = true;
+    showToast(`已入账 ¥${m.linkedAmount} 并完成提醒`);
+    renderAll();
+  }
+
+  // Quick Add Sheet
+  function openSheet(mode) {
+    switchSheetMode(mode || 'tx');
+    document.getElementById('sheetBackdrop').classList.add('open');
+    document.getElementById('quickSheet').classList.add('open');
+  }
+
+  function closeSheet() {
+    document.getElementById('sheetBackdrop').classList.remove('open');
+    document.getElementById('quickSheet').classList.remove('open');
+  }
+
+  function switchSheetMode(mode) {
+    document.getElementById('segTx').classList.toggle('active', mode === 'tx');
+    document.getElementById('segMemo').classList.toggle('active', mode === 'memo');
+    document.getElementById('sheetTxForm').style.display = mode === 'tx' ? 'block' : 'none';
+    document.getElementById('sheetMemoForm').style.display = mode === 'memo' ? 'block' : 'none';
+    if (mode === 'tx') renderSheetCats();
+  }
+
+  function setTxType(type) {
+    state.sheetTxType = type;
+    state.sheetCatId = CATEGORIES[type][0].id;
+    document.getElementById('txTypeExp').classList.toggle('active', type === 'expense');
+    document.getElementById('txTypeInc').classList.toggle('active', type === 'income');
+    renderSheetCats();
+  }
+
+  function renderSheetCats() {
+    const list = CATEGORIES[state.sheetTxType];
+    const current = getCat(state.sheetTxType, state.sheetCatId);
+    document.getElementById('txCatLabel').textContent = `${current.icon} ${current.name}`;
+    document.getElementById('sheetCatGrid').innerHTML = list.map(c => `
+      <button class="cat-item ${state.sheetCatId === c.id ? 'active' : ''}" onclick="selectSheetCat('${c.id}')">
+        <span style="font-size:18px;">${c.icon}</span><span>${c.name}</span>
+      </button>
+    `).join('');
+  }
+
+  function selectSheetCat(id) {
+    state.sheetCatId = id;
+    renderSheetCats();
+  }
+
+  function pressKey(k) {
+    if (k === 'clear') { state.keypadVal = '0'; }
+    else if (k === 'del') { state.keypadVal = state.keypadVal.length > 1 ? state.keypadVal.slice(0, -1) : '0'; }
+    else if (k === '.') { if (!state.keypadVal.includes('.')) state.keypadVal += '.'; }
+    else {
+      if (state.keypadVal === '0') state.keypadVal = k;
+      else if (state.keypadVal.length < 9) state.keypadVal += k;
+    }
+    document.getElementById('txAmountVal').textContent = '¥' + state.keypadVal;
+  }
+
+  function submitTransaction() {
+    const amt = parseFloat(state.keypadVal);
+    if (!amt || amt <= 0) { showToast('请输入大于 0 的金额'); return; }
+    state.transactions.unshift({
+      id: Date.now(),
+      type: state.sheetTxType,
+      catId: state.sheetCatId,
+      amount: amt,
+      account: document.getElementById('txAccount').value,
+      note: document.getElementById('txNote').value.trim(),
+      time: '刚刚',
+      day: '12/11'
+    });
+    state.keypadVal = '0';
+    document.getElementById('txAmountVal').textContent = '¥0';
+    document.getElementById('txNote').value = '';
+    closeSheet();
+    showToast('已记一笔 ' + fmtMoney(amt));
+    renderAll();
+  }
+
+  function submitMemo() {
+    const title = document.getElementById('memoTitle').value.trim();
+    if (!title) { showToast('请输入备忘标题'); return; }
+    const amtRaw = document.getElementById('memoLinkedAmt').value;
+    state.memos.unshift({
+      id: Date.now(),
+      kind: document.getElementById('memoKind').value,
+      title,
+      content: document.getElementById('memoContent').value.trim() || '暂无详细说明',
+      time: document.getElementById('memoTime').value.trim() || '今天 18:00',
+      repeat: document.getElementById('memoRepeat').value,
+      priority: document.getElementById('memoPriority').value,
+      linkedAmount: amtRaw ? Number(amtRaw) : null,
+      linkedCat: 'other',
+      done: false
+    });
+    document.getElementById('memoTitle').value = '';
+    document.getElementById('memoContent').value = '';
+    document.getElementById('memoLinkedAmt').value = '';
+    closeSheet();
+    showToast('已保存备忘并设定本地提醒');
+    switchTab('memo');
+  }
+
+  // Push Notification Simulation
+  let pushTimer = null;
+  function triggerPushDemo() {
+    const el = document.getElementById('pushBanner');
+    el.classList.add('show');
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => el.classList.remove('show'), 6500);
+  }
+  function hidePushDemo(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('pushBanner').classList.remove('show');
+    showToast('将在 15 分钟后再次提醒');
+  }
+  function handlePushBook(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('pushBanner').classList.remove('show');
+    const rent = state.memos.find(m => m.id === 101 && !m.done);
+    if (rent) { quickBookMemo(101); }
+    else {
+      state.transactions.unshift({
+        id: Date.now(), type: 'expense', catId: 'housing', amount: 3500,
+        account: '招商银行卡', note: '本月房租（推送快捷入账）', time: '刚刚', day: '12/11'
+      });
+      showToast('已通过推送快捷入账 ¥3,500');
+      renderAll();
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  renderAll();
+  renderSheetCats();
+</script>
+</body>
+</html>
