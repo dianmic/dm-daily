@@ -18,7 +18,7 @@ final class BiometricAuthManager {
         var error: NSError?
 
         if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
-            let reason = "验证身份以解锁 DM Daily 账本与备忘"
+            let reason = "验证身份以解锁 点微记 账本与备忘"
             context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, authError in
                 DispatchQueue.main.async {
                     if success {

@@ -68,7 +68,7 @@ private struct LockScreenOverlay: View {
                     .font(.system(size: 52, weight: .light))
                     .foregroundStyle(AppTheme.accent)
 
-                Text("DM Daily 已锁定")
+                Text("点微记 已锁定")
                     .font(.title3.bold())
 
                 if let error = authManager.authErrorMessage {
