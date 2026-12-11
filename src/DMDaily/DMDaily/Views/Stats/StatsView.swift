@@ -1,6 +1,7 @@
 import Charts
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct StatsView: View {
     @Environment(\.modelContext) private var modelContext
@@ -11,6 +12,8 @@ struct StatsView: View {
     let onShowToast: (String) -> Void
 
     @State private var csvURL: URL?
+    @State private var backupURL: URL?
+    @State private var showRestorePicker: Bool = false
     @State private var showClearConfirm: Bool = false
     @State private var storageSizeText: String = LocalStorageManager.storeFileSizeText()
 
@@ -89,6 +92,13 @@ struct StatsView: View {
                 }
             } message: {
                 Text("将永久删除本机保存的所有收支记录（\(transactions.count) 条）、备忘与定时提醒（\(memos.count) 条），此操作不可恢复。")
+            }
+            .fileImporter(
+                isPresented: $showRestorePicker,
+                allowedContentTypes: [.json],
+                allowsMultipleSelection: false
+            ) { result in
+                handleRestoreResult(result)
             }
         }
     }
@@ -272,6 +282,52 @@ struct StatsView: View {
                 Divider()
 
                 Button {
+                    if let url = BackupManager.exportFullBackup(transactions: transactions, memos: memos, settings: settings) {
+                        backupURL = url
+                        onShowToast("已生成完整 JSON 备份，可存入「文件」App")
+                    } else {
+                        onShowToast("生成备份失败，请重试")
+                    }
+                } label: {
+                    HStack {
+                        Label("导出完整备份（卸载重装不丢失）", systemImage: "externaldrive.badge.plus")
+                            .foregroundStyle(AppTheme.accent)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                if let backupURL {
+                    ShareLink(item: backupURL) {
+                        Label("保存到「文件」App / iCloud Drive", systemImage: "folder.badge.plus")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(AppTheme.income.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(AppTheme.income)
+                    }
+                }
+
+                Divider()
+
+                Button {
+                    showRestorePicker = true
+                } label: {
+                    HStack {
+                        Label("从备份文件恢复数据", systemImage: "arrow.counterclockwise.circle.fill")
+                            .foregroundStyle(AppTheme.accent)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                Divider()
+
+                Button {
                     if let url = CSVExporter.exportTransactions(transactions) {
                         csvURL = url
                         onShowToast("已生成 CSV 账单文件")
@@ -280,7 +336,7 @@ struct StatsView: View {
                     }
                 } label: {
                     HStack {
-                        Label("导出全部账单为 CSV", systemImage: "square.and.arrow.up")
+                        Label("导出账单明细为 CSV", systemImage: "square.and.arrow.up")
                             .foregroundStyle(AppTheme.accent)
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -316,16 +372,38 @@ struct StatsView: View {
                 }
                 .disabled(transactions.isEmpty && memos.isEmpty)
                 .opacity(transactions.isEmpty && memos.isEmpty ? 0.45 : 1)
+
+                Text("说明：直接覆盖升级安装会自动保留本机数据；如需卸载后重装，请先导出备份至「文件」App，重装后点击恢复即可。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.subheadline)
         }
         .dmCardStyle()
     }
 
+    private func handleRestoreResult(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            do {
+                let summary = try BackupManager.importFullBackup(from: url, context: modelContext, settings: settings)
+                storageSizeText = LocalStorageManager.storeFileSizeText()
+                onShowToast("已恢复 \(summary.addedTransactions) 条收支、\(summary.addedMemos) 条备忘")
+            } catch {
+                onShowToast("恢复失败：备份文件格式无效")
+            }
+        case .failure:
+            onShowToast("已取消选择备份文件")
+        }
+    }
+
     private func clearAllLocalData() {
         do {
             try LocalStorageManager.clearAllData(context: modelContext, settings: settings)
             csvURL = nil
+            backupURL = nil
             storageSizeText = LocalStorageManager.storeFileSizeText()
             onShowToast("已清空全部本地数据")
         } catch {

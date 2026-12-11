@@ -1,6 +1,24 @@
 import Foundation
 import SwiftData
 
+enum DMDailySchemaV1: VersionedSchema {
+    static var versionIdentifier = Schema.Version(1, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [Transaction.self, MemoItem.self]
+    }
+}
+
+enum DMDailyMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] {
+        [DMDailySchemaV1.self]
+    }
+
+    static var stages: [MigrationStage] {
+        []
+    }
+}
+
 enum LocalStorageManager {
     private static let storeFileName = "DMDaily.store"
 
@@ -8,21 +26,26 @@ enum LocalStorageManager {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
-        return appSupport.appendingPathComponent(storeFileName)
+        var url = appSupport.appendingPathComponent(storeFileName)
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = false
+        try? url.setResourceValues(resourceValues)
+        return url
     }
 
     static func makeModelContainer() -> ModelContainer {
-        let schema = Schema([
-            Transaction.self,
-            MemoItem.self
-        ])
+        let schema = Schema(versionedSchema: DMDailySchemaV1.self)
         let configuration = ModelConfiguration(
             "DMDaily",
             schema: schema,
             url: storeURL
         )
         do {
-            return try ModelContainer(for: schema, configurations: [configuration])
+            return try ModelContainer(
+                for: schema,
+                migrationPlan: DMDailyMigrationPlan.self,
+                configurations: [configuration]
+            )
         } catch {
             fatalError("无法初始化本地数据库: \(error)")
         }
